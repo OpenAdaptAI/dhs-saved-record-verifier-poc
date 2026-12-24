@@ -1,0 +1,66 @@
+name: Offline Verifier Continuous Integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install pinned dependencies
+        run: python3 -m pip install --no-cache-dir -r requirements.txt
+
+      - name: Run unit and integration tests
+        run: pytest -q
+
+      - name: Verify committed signed Open Security Controls Assessment Language (OSCAL) bundle offline with pinned key
+        run: python3 run_demo.py --replay-only --trusted-key results/verify_key.pub
+
+      - name: Verify fresh demo execution and deterministic regeneration
+        run: |
+          python3 run_demo.py --output-dir /tmp/srv-ci-ephemeral --ephemeral-key
+          python3 run_demo.py --replay-only --output-dir /tmp/srv-ci-ephemeral --trusted-key /tmp/srv-ci-ephemeral/verify_key.pub
+          python3 run_demo.py --output-dir /tmp/srv-ci-det1 --deterministic-demo-key
+          python3 run_demo.py --output-dir /tmp/srv-ci-det2 --deterministic-demo-key
+          diff -u /tmp/srv-ci-det1/oscal_assessment_results.json /tmp/srv-ci-det2/oscal_assessment_results.json
+          diff -u /tmp/srv-ci-det1/oscal_assessment_results.sig /tmp/srv-ci-det2/oscal_assessment_results.sig
+          diff -u /tmp/srv-ci-det1/verify_key.pub /tmp/srv-ci-det2/verify_key.pub
+          diff -u /tmp/srv-ci-det1/decision_log.json /tmp/srv-ci-det2/decision_log.json
+
+      - name: Verify bit-exact parity against committed Python 3.12 reference fixtures
+        if: matrix.python-version == '3.12'
+        run: |
+          diff -u results/oscal_assessment_results.json /tmp/srv-ci-det1/oscal_assessment_results.json
+          diff -u results/oscal_assessment_results.sig /tmp/srv-ci-det1/oscal_assessment_results.sig
+          diff -u results/verify_key.pub /tmp/srv-ci-det1/verify_key.pub
+          diff -u results/decision_log.json /tmp/srv-ci-det1/decision_log.json
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Build offline verification container
+        run: docker build -t dhs-saved-record-verifier-poc .
+
+      - name: Run offline container replay and test suite with network disabled
+        run: |
+          docker run --rm --network=none dhs-saved-record-verifier-poc python3 run_demo.py --replay-only --trusted-key results/verify_key.pub
+          docker run --rm --network=none dhs-saved-record-verifier-poc pytest -q

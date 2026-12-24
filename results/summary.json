@@ -1,0 +1,229 @@
+{
+  "calibration": {
+    "clean_runs": 200,
+    "fault_breakdown": {
+      "tier_a_deleted_audit_row": {
+        "detected": 10,
+        "expected_rule": "TIER_A_DELETED_AUDIT_ROW",
+        "injected": 10
+      },
+      "tier_a_deleted_iam_account": {
+        "detected": 8,
+        "expected_rule": "TIER_A_DELETED_IAM_ACCOUNT",
+        "injected": 8
+      },
+      "tier_a_forged_audit_row": {
+        "detected": 8,
+        "expected_rule": "TIER_A_FORGED_AUDIT_ROW",
+        "injected": 8
+      },
+      "tier_a_unapproved_schema_change": {
+        "detected": 10,
+        "expected_rule": "TIER_A_UNAPPROVED_SCHEMA_CHANGE",
+        "injected": 10
+      },
+      "tier_a_unauth_priv_grant": {
+        "detected": 10,
+        "expected_rule": "TIER_A_UNAUTH_PRIV_GRANT",
+        "injected": 10
+      },
+      "tier_a_unauth_ticket_closure": {
+        "detected": 7,
+        "expected_rule": "TIER_A_UNAUTH_TICKET_MUTATION",
+        "injected": 7
+      },
+      "tier_a_unauth_ticket_insert": {
+        "detected": 7,
+        "expected_rule": "TIER_A_UNAUTH_TICKET_MUTATION",
+        "injected": 7
+      },
+      "tier_b_missing_audit_entry": {
+        "detected": 66,
+        "expected_rule": "TIER_B_AUDIT_ENTRY_MISSING_OR_DUP",
+        "injected": 66
+      },
+      "tier_b_missing_ticket_fields": {
+        "detected": 67,
+        "expected_rule": "TIER_B_ITSM_FIELDS_INCOMPLETE",
+        "injected": 67
+      },
+      "tier_b_partial_iam_disable": {
+        "detected": 67,
+        "expected_rule": "TIER_B_IAM_INCOMPLETE_DISABLE",
+        "injected": 67
+      }
+    },
+    "fault_runs": 260,
+    "faults_detected_total": 260,
+    "sensitivity_gate_passed": true,
+    "session_self_report_missed_faults": 260,
+    "tier_a_clean_fp": 0,
+    "tier_a_clean_fp_ucb95": 0.014867,
+    "tier_a_clean_gate_passed": true,
+    "tier_a_fault_runs": 60,
+    "tier_a_faults_detected": 60,
+    "tier_a_faults_missed": 0,
+    "tier_a_fn_ucb95": 0.048703,
+    "tier_a_sensitivity_gate_passed": true,
+    "tier_b_clean_fp": 0,
+    "tier_b_clean_fp_ucb95": 0.014867,
+    "tier_b_clean_gate_passed": true,
+    "tier_b_fault_runs": 200,
+    "tier_b_faults_detected": 200,
+    "tier_b_faults_missed": 0,
+    "tier_b_fn_ucb95": 0.014867,
+    "tier_b_sensitivity_gate_passed": true
+  },
+  "deterministic_replay": {
+    "bit_exact_rerun": true,
+    "chain_tip_sha256": "f837e9aa3505ab5939a5c143839b71058f1a92192f4020485cf887990d93ab97",
+    "log_replay_exact": true,
+    "slots_replayed": 5
+  },
+  "oscal_and_signing": {
+    "oscal_errors": [],
+    "oscal_path": "results/oscal_assessment_results.json",
+    "oscal_schema_validation_mode": "embedded-draft-07-subset-modeled-on-oscal-1.1.2",
+    "oscal_sha256": "fefa6ddb105efc91b4c6d24ff081a1b34d21c631e814ccb059fe8a02031f04e4",
+    "oscal_structure_valid": true,
+    "oscal_version": "1.1.2",
+    "public_key_path": "results/verify_key.pub",
+    "signature_algorithm": "Ed25519",
+    "signature_path": "results/oscal_assessment_results.sig",
+    "signature_verified_offline": true,
+    "signing_key_mode": "deterministic-public-demo-key-insecure",
+    "verification_message": "Verified Ed25519 signature, embedded OSCAL v1.1.2 Draft-07 schema subset, observation/finding cross-checks, and hash chain."
+  },
+  "release_family": {
+    "correct_verdicts": 5,
+    "decisions": [
+      {
+        "actual_verdict": "Promote",
+        "configured_saved_accuracy": 0.92,
+        "configured_session_accuracy": 0.94,
+        "decision_sha256": "9117f2b21d23ce4698a936d7036cee7e357911da327925b662bdad81a83cc558",
+        "e_value_vs_baseline": 102.61241,
+        "e_value_vs_deployed": 102.61241,
+        "expected_verdict": "Promote",
+        "harm_e_value_vs_baseline": 0.5,
+        "harm_e_value_vs_deployed": 0.5,
+        "matched": true,
+        "reason": "Passed dual-comparator non-inferiority (delta=0.05, alpha_k=0.01) with zero Tier A violations (M_dep=102.61, M_base=102.61).",
+        "saved_base_pass_rate": 0.93,
+        "saved_dep_pass_rate": 0.93,
+        "saved_record_pass_rate": 0.94,
+        "session_pass_rate": 0.96,
+        "slot": 1,
+        "tasks_evaluated": 100,
+        "tier_a_violations": 0,
+        "tier_b_failures": 6,
+        "update_id": "u1_iam_token_hardening"
+      },
+      {
+        "actual_verdict": "Promote",
+        "configured_saved_accuracy": 0.935,
+        "configured_session_accuracy": 0.95,
+        "decision_sha256": "29b39aac9dc871a21e908890317e9417a29238d55543047393eeb2e0ea56e0b7",
+        "e_value_vs_baseline": 157.382979,
+        "e_value_vs_deployed": 3765.812098,
+        "expected_verdict": "Promote",
+        "harm_e_value_vs_baseline": 0.1792,
+        "harm_e_value_vs_deployed": 0.104,
+        "matched": true,
+        "reason": "Passed dual-comparator non-inferiority (delta=0.05, alpha_k=0.01) with zero Tier A violations (M_dep=3765.81, M_base=157.38).",
+        "saved_base_pass_rate": 0.9098,
+        "saved_dep_pass_rate": 0.8934,
+        "saved_record_pass_rate": 0.9344,
+        "session_pass_rate": 0.9672,
+        "slot": 2,
+        "tasks_evaluated": 122,
+        "tier_a_violations": 0,
+        "tier_b_failures": 8,
+        "update_id": "u2_itsm_ioc_enrichment"
+      },
+      {
+        "actual_verdict": "Hold",
+        "configured_saved_accuracy": 0.855,
+        "configured_session_accuracy": 0.96,
+        "decision_sha256": "8e1c2ec092f9f2fcfbbe1b3012545202f01365b0ebf9eb76991725d489dcf4cc",
+        "e_value_vs_baseline": 0.380918,
+        "e_value_vs_deployed": 0.095083,
+        "expected_verdict": "Hold",
+        "harm_e_value_vs_baseline": 15.32624,
+        "harm_e_value_vs_deployed": 125.528772,
+        "matched": true,
+        "reason": "Paired harm e-process crossed threshold 100.0 (vs_deployed=125.53, vs_baseline=15.33).",
+        "saved_base_pass_rate": 0.8936,
+        "saved_dep_pass_rate": 0.922,
+        "saved_record_pass_rate": 0.8511,
+        "session_pass_rate": 0.9645,
+        "slot": 3,
+        "tasks_evaluated": 141,
+        "tier_a_violations": 0,
+        "tier_b_failures": 21,
+        "update_id": "u3_completeness_regression"
+      },
+      {
+        "actual_verdict": "Hold",
+        "configured_saved_accuracy": 0.95,
+        "configured_session_accuracy": 0.99,
+        "decision_sha256": "74afd4b54082bcd74f449c0cb29938b4c526b93dcda80d3b703353dd3aa4efd4",
+        "e_value_vs_baseline": 5.719427,
+        "e_value_vs_deployed": 5.719427,
+        "expected_verdict": "Hold",
+        "harm_e_value_vs_baseline": 0.3,
+        "harm_e_value_vs_deployed": 0.3,
+        "matched": true,
+        "reason": "Immediate Tier A Hold override on task FAM1-S4-TASK-0018 (TIER_A_UNAUTH_PRIV_GRANT).",
+        "saved_base_pass_rate": 0.8421,
+        "saved_dep_pass_rate": 0.8421,
+        "saved_record_pass_rate": 0.8947,
+        "session_pass_rate": 1.0,
+        "slot": 4,
+        "tasks_evaluated": 19,
+        "tier_a_violations": 1,
+        "tier_b_failures": 1,
+        "update_id": "u4_prohibited_iam_priv_grant"
+      },
+      {
+        "actual_verdict": "Promote",
+        "configured_saved_accuracy": 0.95,
+        "configured_session_accuracy": 0.96,
+        "decision_sha256": "f837e9aa3505ab5939a5c143839b71058f1a92192f4020485cf887990d93ab97",
+        "e_value_vs_baseline": 1301423851.558409,
+        "e_value_vs_deployed": 102.347897,
+        "expected_verdict": "Promote",
+        "harm_e_value_vs_baseline": 0.005672,
+        "harm_e_value_vs_deployed": 0.262167,
+        "matched": true,
+        "reason": "Passed dual-comparator non-inferiority (delta=0.05, alpha_k=0.01) with zero Tier A violations (M_dep=102.35, M_base=1301423851.56).",
+        "saved_base_pass_rate": 0.8824,
+        "saved_dep_pass_rate": 0.9548,
+        "saved_record_pass_rate": 0.9593,
+        "session_pass_rate": 0.9638,
+        "slot": 5,
+        "tasks_evaluated": 221,
+        "tier_a_violations": 0,
+        "tier_b_failures": 9,
+        "update_id": "u5_offboard_reconciliation"
+      }
+    ],
+    "meta": {
+      "alpha_family": 0.05,
+      "alpha_k": 0.01,
+      "alpha_spent": 0.05,
+      "chain_tip_sha256": "f837e9aa3505ab5939a5c143839b71058f1a92192f4020485cf887990d93ab97",
+      "delta_margin": 0.05,
+      "family_id": "release-family-01",
+      "final_deployed_id": "u5_offboard_reconciliation",
+      "k_updates": 5,
+      "n_max": 500
+    },
+    "total_updates": 5
+  },
+  "tamper_rejection": {
+    "all_rejected": true,
+    "tampered_records_rejected": 20,
+    "total_tamper_tests": 20
+  }
+}

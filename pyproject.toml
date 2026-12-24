@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dhs-saved-record-verifier-poc"
+version = "0.2.0"
+description = "Offline two-tier saved-record verifier, paired mixture betting e-process, and Ed25519-signed OSCAL assessment-results prototype."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [{ name = "MLDSAI Inc." }]
+dependencies = [
+    "cryptography>=42.0.0,<51.0.0",
+    "jsonschema>=4.20.0,<5.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0,<10.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+cache_dir = "/tmp/.pytest_cache"
+
+[tool.setuptools]
+py-modules = ["verifier", "run_demo"]
