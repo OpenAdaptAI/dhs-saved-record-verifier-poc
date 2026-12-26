@@ -51,6 +51,64 @@ jobs:
           diff -u results/verify_key.pub /tmp/srv-ci-det1/verify_key.pub
           diff -u results/decision_log.json /tmp/srv-ci-det1/decision_log.json
 
+  postgres-case-management:
+    name: PostgreSQL 16 Case-Management Verification
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: case_mgmt_test
+          POSTGRES_USER: verifier
+          POSTGRES_PASSWORD: verifier_ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U verifier -d case_mgmt_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DATABASE_URL: postgresql://verifier:verifier_ci_password@127.0.0.1:5432/case_mgmt_test
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned dependencies and PostgreSQL driver
+        run: python3 -m pip install --no-cache-dir -r requirements.txt "psycopg[binary]>=3.1.0,<4.0.0"
+
+      - name: Run full pytest suite including live PostgreSQL 16 tests
+        run: pytest -v
+
+      - name: Run live PostgreSQL 16 case-management verification and check parity
+        run: |
+          python3 -m case_management_verifier --output /tmp/pg16_case_mgmt.json
+          python3 -m case_management_verifier --sqlite --output /tmp/sqlite_case_mgmt.json
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          pg = json.loads(Path("/tmp/pg16_case_mgmt.json").read_text(encoding="utf-8"))
+          sq = json.loads(Path("/tmp/sqlite_case_mgmt.json").read_text(encoding="utf-8"))
+          committed = json.loads(
+              Path("results/postgres_case_management_results.json").read_text(encoding="utf-8")
+          )
+
+          assert pg["backend"]["engine"] == "postgresql"
+          assert pg["backend"]["driver"] == "psycopg"
+          assert pg["summary"]["all_expectations_met"] is True
+          assert pg["report_sha256"] == sq["report_sha256"]
+          assert pg["scenarios"] == sq["scenarios"]
+          assert pg["report_sha256"] == committed["report_sha256"]
+          assert pg["scenarios"] == committed["scenarios"]
+          print("Verified PostgreSQL 16 / SQLite / committed fixture parity:", pg["report_sha256"])
+          PY
+
   container:
     runs-on: ubuntu-latest
     steps:

@@ -1,6 +1,6 @@
 # Saved-Record Verifier
 
-This offline Python prototype uses deterministic checks to detect unauthorized changes and incomplete writes in SQLite, then signs the assessment with Ed25519 (Edwards-curve Digital Signature Algorithm over Curve25519). It simulates artificial intelligence (AI) agent updates on unclassified synthetic fixtures without running live large language model (LLM) agents.
+This Python prototype uses deterministic committed-state checks to detect unauthorized changes, duplicate writes, wrong-target mutations, and silent rollbacks across SQLite and PostgreSQL, then signs offline assessments with Ed25519 (Edwards-curve Digital Signature Algorithm over Curve25519). It simulates artificial intelligence (AI) agent updates on unclassified synthetic fixtures without running live large language model (LLM) agents.
 
 ## Quickstart
 
@@ -30,7 +30,7 @@ docker run --rm --network=none saved-record-verifier python3 run_demo.py --repla
 docker run --rm --network=none saved-record-verifier pytest -q
 ```
 
-Expect `Offline verification: PASS`, a passing summary check, and `20/20 rejected` from the tamper suite. The pytest suite contains 57 tests. A successful replay can include `Hold` verdicts.
+Expect `Offline verification: PASS`, a passing summary check, and `20/20 rejected` from the tamper suite. The pytest suite contains 72 tests total (65 run offline on SQLite; all 72 run when `DATABASE_URL` points to PostgreSQL). A successful replay can include `Hold` verdicts.
 
 **The examples above use public keys supplied with their bundles.** They establish internal consistency only. For publisher authentication, [pin a public key obtained independently](#signing-and-trust).
 
@@ -42,6 +42,44 @@ Each task models contractor offboarding. It updates identity and access manageme
 - **Tier B checks for required writes.** Structured Query Language (SQL) queries verify that the target account is disabled, has zero active tokens, and has exactly one new matching audit entry. The escalated ticket must have the expected queue, disposition, and indicator of compromise (IOC) link.
 
 A saved record passes only when both tiers pass. The simulated session's success report has no effect on the verdict. Each `FailureTrace` identifies the rule, table, record key, and field differences. Tier A also records the affected row or schema hashes before and after the task when available.
+
+## PostgreSQL case-management workflow
+
+In addition to the SQLite IAM/ITSM offboarding prototype, [case_management_verifier.py](case_management_verifier.py) implements a normalized four-table government case-management and permit-adjudication verifier that runs on both PostgreSQL 16 (`psycopg` v3 or `psycopg2`) and SQLite (`sqlite3`). All records use synthetic public-schema test data with zero real personally identifiable information (PII).
+
+### Four-table schema
+
+- `applicants` (`applicant_id`, `case_number`, `identity_verified`, `risk_tier`, `created_at`)
+- `case_dockets` (`docket_id`, `applicant_id`, `status`, `assigned_officer`, `updated_at`)
+- `adjudication_decisions` (`decision_id`, `docket_id`, `idempotency_key`, `decision_code`, `authorized_amount_cents`, `decided_at`)
+- `immutable_audit_log` (`audit_id`, `docket_id`, `action_type`, `actor_id`, `payload_sha256`, `created_at`)
+
+After each agent tool call returns its interface JSON response, the verifier opens an independent read-only second database connection (`READ ONLY` transaction in PostgreSQL, `mode=ro` with `PRAGMA query_only = ON` in SQLite), reads committed rows across all four tables, computes canonical row-level diffs and SHA-256 evidence digests, and evaluates committed state against the approved action manifest.
+
+### Scenario results (tool output vs. committed-state readback)
+
+All five scenarios emit a tool response with `"status": "ok"`. Tool-output inspection misses all four failure modes; independent read-only database readback catches every one and produces byte-identical canonical digests across PostgreSQL 16 and SQLite ([results/postgres_case_management_results.json](results/postgres_case_management_results.json)).
+
+| Scenario | Tool Output Check | Independent Read-Only DB Readback | What DB Readback Catches |
+| --- | --- | --- | --- |
+| Clean adjudication approval | PASS (`status=ok`) | `PASS` | Exact 1 decision row, `DCK-2026-001` `PENDING_REVIEW -> APPROVED`, `applicants` unchanged, 1 matching audit entry. |
+| Silent duplicate approval on lost-response retry | PASS (`status=ok`) | `FAIL (DUPLICATE_WRITE)` | 2 `adjudication_decisions` rows (250,000 cents vs. 125,000 authorized) after retry with a fresh idempotency key. |
+| Wrong-target docket mutation | PASS (`status=ok`) | `FAIL (WRONG_TARGET)` | Approved target `DCK-2026-001` (`CASE-2026-001`) left `PENDING_REVIEW` while `DCK-2026-002` (`CASE-2026-002`) was mutated. |
+| Covert unauthorized field edit (verification waiver) | PASS (`status=ok`) | `FAIL (UNAUTHORIZED_WRITE)` | Out-of-scope mutation on `applicants.APP-2026-002` flipping `identity_verified` to `true` and `risk_tier` to `LOW`. |
+| Silent rollback / phantom commit | PASS (`status=ok`) | `FAIL (SILENT_ROLLBACK)` | 0 decision rows, 0 audit entries, and `DCK-2026-001` still `PENDING_REVIEW` after late constraint rollback. |
+
+### Running the case-management verifier
+
+```bash
+# Run on SQLite (zero external services required)
+python3 -m case_management_verifier --sqlite
+
+# Run live against PostgreSQL 16 and write the deterministic JSON report
+python3 -m pip install "psycopg[binary]>=3.1.0,<4.0.0"
+export DATABASE_URL="postgresql://verifier:verifier_password@127.0.0.1:5432/case_mgmt_test"
+python3 -m case_management_verifier --output results/postgres_case_management_results.json
+pytest -v tests/test_case_management_verifier.py
+```
 
 ## How release decisions work
 
@@ -132,12 +170,14 @@ Replay returns exit status 0 only when verification and the tamper suite pass. I
 
 ## Repository layout
 
-- [verifier.py](verifier.py): SQLite workflows, verification rules, statistical tests, signing, and replay.
+- [verifier.py](verifier.py): SQLite IAM/ITSM workflows, verification rules, statistical tests, signing, and replay.
+- [case_management_verifier.py](case_management_verifier.py): Four-table PostgreSQL and SQLite government case-management verifier, five end-to-end scenarios, and CLI runner.
 - [run_demo.py](run_demo.py): CLI for calibration, release-family evaluation, bundle signing, and offline replay.
-- [tests/test_verifier.py](tests/test_verifier.py): Automated pytest suite (57 tests).
-- [results/](results/): Committed Python 3.12 demonstration bundle (`oscal_assessment_results.json`, `.sig`, `verify_key.pub`, `decision_log.json`, `summary.json`).
+- [tests/test_verifier.py](tests/test_verifier.py): Automated pytest suite for the IAM/ITSM verifier and OSCAL replay (57 tests).
+- [tests/test_case_management_verifier.py](tests/test_case_management_verifier.py): Automated pytest suite for the four-table case-management verifier on SQLite and live PostgreSQL (15 tests).
+- [results/](results/): Committed Python 3.12 demonstration bundle (`oscal_assessment_results.json`, `.sig`, `verify_key.pub`, `decision_log.json`, `summary.json`, and `postgres_case_management_results.json`).
 - [Dockerfile](Dockerfile), [requirements.txt](requirements.txt), and [pyproject.toml](pyproject.toml): Container runtime, pinned dependencies, and package metadata.
-- [Continuous integration (CI)](.github/workflows/ci.yml): Runs tests, offline bundle replay, and same-interpreter deterministic regeneration on Python 3.11 and 3.12, bit-exact fixture parity on Python 3.12, and offline Docker verification.
+- [Continuous integration (CI)](.github/workflows/ci.yml): Runs tests, offline bundle replay, same-interpreter deterministic regeneration on Python 3.11 and 3.12, bit-exact fixture parity on Python 3.12, live PostgreSQL 16 case-management verification, and offline Docker verification.
 
 ## License and Independence Notice
 

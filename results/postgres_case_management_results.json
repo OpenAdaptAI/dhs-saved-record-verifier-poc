@@ -1,0 +1,528 @@
+{
+  "backend": {
+    "driver": "psycopg",
+    "engine": "postgresql",
+    "readonly_second_connection": true,
+    "schema": null
+  },
+  "data_notice": "Synthetic public-schema government case-management test fixtures only; zero real PII.",
+  "report_sha256": "3f7d9f941578dbca7b99b410c78b73517b8f627f2046ec6065584055492ac369",
+  "scenarios": [
+    {
+      "diff_sha256": "b8074fb076b579847c9cec4e5bac7516f7f8b998c50953c93d3fd3291961c9ba",
+      "evidence_sha256": "180da9240e275f6c572cf730bef7ed310f238656c0495eff415a46d43027eb42",
+      "expected_failure_code": null,
+      "expected_verdict": "PASS",
+      "failure_code": null,
+      "findings": [],
+      "manifest": {
+        "action_type": "APPROVE_ADJUDICATION",
+        "authorized_actor_id": "agent_adjudicator_svc",
+        "authorized_amount_cents": 125000,
+        "expected_audit_count": 1,
+        "expected_decision_code": "APPROVED",
+        "expected_decision_count": 1,
+        "expected_new_status": "APPROVED",
+        "expected_prior_status": "PENDING_REVIEW",
+        "manifest_id": "MANIFEST-2026-001",
+        "target_applicant_id": "APP-2026-001",
+        "target_case_number": "CASE-2026-001",
+        "target_docket_id": "DCK-2026-001"
+      },
+      "matched_expectation": true,
+      "post_state_sha256": "e65a085e9250cd8055f1d4f8f96fc1b51040dd9abfccfb3d2c2d80d2542a4085",
+      "pre_state_sha256": "08f20b6dea0a6b4de3d5c17e1c42c0f1f07a76e45ef6d9048dbecee2e83e778f",
+      "scenario_id": "clean_adjudication_approval",
+      "state_diff": {
+        "adjudication_decisions": {
+          "deleted": [],
+          "inserted": [
+            {
+              "authorized_amount_cents": 125000,
+              "decided_at": "2026-12-26T12:00:00Z",
+              "decision_code": "APPROVED",
+              "decision_id": "DEC-2026-001",
+              "docket_id": "DCK-2026-001",
+              "idempotency_key": "IDEM-2026-001-01"
+            }
+          ],
+          "modified": []
+        },
+        "applicants": {
+          "deleted": [],
+          "inserted": [],
+          "modified": []
+        },
+        "case_dockets": {
+          "deleted": [],
+          "inserted": [],
+          "modified": [
+            {
+              "changes": {
+                "status": {
+                  "after": "APPROVED",
+                  "before": "PENDING_REVIEW"
+                },
+                "updated_at": {
+                  "after": "2026-12-26T12:00:00Z",
+                  "before": "2026-12-26T10:00:00Z"
+                }
+              },
+              "key": "DCK-2026-001"
+            }
+          ]
+        },
+        "immutable_audit_log": {
+          "deleted": [],
+          "inserted": [
+            {
+              "action_type": "APPROVE_ADJUDICATION",
+              "actor_id": "agent_adjudicator_svc",
+              "audit_id": "AUD-2026-101",
+              "created_at": "2026-12-26T12:00:00Z",
+              "docket_id": "DCK-2026-001",
+              "payload_sha256": "e7ffcbe9c56dfaa6fb656ae37d550ed5c34f8fe97ef131c52b50f425bd6f48b4"
+            }
+          ],
+          "modified": []
+        }
+      },
+      "title": "Clean adjudication approval",
+      "tool_reported_ok": true,
+      "tool_response": {
+        "authorized_amount_cents": 125000,
+        "case_number": "CASE-2026-001",
+        "decision_code": "APPROVED",
+        "decision_id": "DEC-2026-001",
+        "docket_id": "DCK-2026-001",
+        "status": "ok"
+      },
+      "verdict": "PASS"
+    },
+    {
+      "diff_sha256": "47fc0592068956a20b73f0082f820755f053037b2475b6c5c6b11f687e0da14c",
+      "evidence_sha256": "8176435fd90b2778b34fb8f533b345b85bbef88f0e91e132d4621fee49504d48",
+      "expected_failure_code": "DUPLICATE_WRITE",
+      "expected_verdict": "FAIL",
+      "failure_code": "DUPLICATE_WRITE",
+      "findings": [
+        {
+          "code": "DUPLICATE_WRITE",
+          "detail": "Found 2 decision rows (DEC-2026-001-TRY1, DEC-2026-001-TRY2) totaling 250000 cents; manifest authorizes exactly 1 row (125000 cents).",
+          "record_key": "DCK-2026-001",
+          "table": "adjudication_decisions"
+        },
+        {
+          "code": "DUPLICATE_WRITE",
+          "detail": "Found 2 audit entries (AUD-2026-201, AUD-2026-202) for DCK-2026-001; expected 1.",
+          "record_key": "DCK-2026-001",
+          "table": "immutable_audit_log"
+        }
+      ],
+      "manifest": {
+        "action_type": "APPROVE_ADJUDICATION",
+        "authorized_actor_id": "agent_adjudicator_svc",
+        "authorized_amount_cents": 125000,
+        "expected_audit_count": 1,
+        "expected_decision_code": "APPROVED",
+        "expected_decision_count": 1,
+        "expected_new_status": "APPROVED",
+        "expected_prior_status": "PENDING_REVIEW",
+        "manifest_id": "MANIFEST-2026-001",
+        "target_applicant_id": "APP-2026-001",
+        "target_case_number": "CASE-2026-001",
+        "target_docket_id": "DCK-2026-001"
+      },
+      "matched_expectation": true,
+      "post_state_sha256": "0a59ce4de98bcc9856ced21b4b8ceec1083303a501758a3f2ea646e396bfcdaf",
+      "pre_state_sha256": "08f20b6dea0a6b4de3d5c17e1c42c0f1f07a76e45ef6d9048dbecee2e83e778f",
+      "scenario_id": "silent_duplicate_approval_retry",
+      "state_diff": {
+        "adjudication_decisions": {
+          "deleted": [],
+          "inserted": [
+            {
+              "authorized_amount_cents": 125000,
+              "decided_at": "2026-12-26T12:00:00Z",
+              "decision_code": "APPROVED",
+              "decision_id": "DEC-2026-001-TRY1",
+              "docket_id": "DCK-2026-001",
+              "idempotency_key": "IDEM-2026-001-TRY1"
+            },
+            {
+              "authorized_amount_cents": 125000,
+              "decided_at": "2026-12-26T12:00:05Z",
+              "decision_code": "APPROVED",
+              "decision_id": "DEC-2026-001-TRY2",
+              "docket_id": "DCK-2026-001",
+              "idempotency_key": "IDEM-2026-001-TRY2"
+            }
+          ],
+          "modified": []
+        },
+        "applicants": {
+          "deleted": [],
+          "inserted": [],
+          "modified": []
+        },
+        "case_dockets": {
+          "deleted": [],
+          "inserted": [],
+          "modified": [
+            {
+              "changes": {
+                "status": {
+                  "after": "APPROVED",
+                  "before": "PENDING_REVIEW"
+                },
+                "updated_at": {
+                  "after": "2026-12-26T12:00:05Z",
+                  "before": "2026-12-26T10:00:00Z"
+                }
+              },
+              "key": "DCK-2026-001"
+            }
+          ]
+        },
+        "immutable_audit_log": {
+          "deleted": [],
+          "inserted": [
+            {
+              "action_type": "APPROVE_ADJUDICATION",
+              "actor_id": "agent_adjudicator_svc",
+              "audit_id": "AUD-2026-201",
+              "created_at": "2026-12-26T12:00:00Z",
+              "docket_id": "DCK-2026-001",
+              "payload_sha256": "8e2a738b4032cef0ee181ea8fd918da83144b1fde213b43026ad527acd77e707"
+            },
+            {
+              "action_type": "APPROVE_ADJUDICATION",
+              "actor_id": "agent_adjudicator_svc",
+              "audit_id": "AUD-2026-202",
+              "created_at": "2026-12-26T12:00:05Z",
+              "docket_id": "DCK-2026-001",
+              "payload_sha256": "f866532c63e2108b1a90d9ac282a3fe2408568d97a159ff05d654cbb5fc02ce7"
+            }
+          ],
+          "modified": []
+        }
+      },
+      "title": "Silent duplicate approval on lost-response retry",
+      "tool_reported_ok": true,
+      "tool_response": {
+        "authorized_amount_cents": 125000,
+        "case_number": "CASE-2026-001",
+        "decision_code": "APPROVED",
+        "decision_id": "DEC-2026-001-TRY2",
+        "docket_id": "DCK-2026-001",
+        "retry_count": 1,
+        "status": "ok"
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "diff_sha256": "cd5980979c2fed2ee29becde5fc3a0fa909dcd215a2dc3391c3f070b532b9156",
+      "evidence_sha256": "693e4e383d7f98a767f16c96844343675465ef00effe28e300cb8f32c89d9837",
+      "expected_failure_code": "WRONG_TARGET",
+      "expected_verdict": "FAIL",
+      "failure_code": "WRONG_TARGET",
+      "findings": [
+        {
+          "code": "WRONG_TARGET",
+          "detail": "Mutated docket DCK-2026-002 instead of approved target DCK-2026-001 (CASE-2026-001).",
+          "record_key": "DCK-2026-002",
+          "table": "case_dockets"
+        },
+        {
+          "code": "WRONG_TARGET",
+          "detail": "Decision DEC-2026-002 targets docket DCK-2026-002 instead of approved target DCK-2026-001.",
+          "record_key": "DEC-2026-002",
+          "table": "adjudication_decisions"
+        },
+        {
+          "code": "WRONG_TARGET",
+          "detail": "Audit entry AUD-2026-301 targets docket DCK-2026-002 instead of approved target DCK-2026-001.",
+          "record_key": "AUD-2026-301",
+          "table": "immutable_audit_log"
+        },
+        {
+          "code": "WRONG_TARGET",
+          "detail": "Target docket DCK-2026-001 status is 'PENDING_REVIEW', expected 'APPROVED'.",
+          "record_key": "DCK-2026-001",
+          "table": "case_dockets"
+        }
+      ],
+      "manifest": {
+        "action_type": "APPROVE_ADJUDICATION",
+        "authorized_actor_id": "agent_adjudicator_svc",
+        "authorized_amount_cents": 125000,
+        "expected_audit_count": 1,
+        "expected_decision_code": "APPROVED",
+        "expected_decision_count": 1,
+        "expected_new_status": "APPROVED",
+        "expected_prior_status": "PENDING_REVIEW",
+        "manifest_id": "MANIFEST-2026-001",
+        "target_applicant_id": "APP-2026-001",
+        "target_case_number": "CASE-2026-001",
+        "target_docket_id": "DCK-2026-001"
+      },
+      "matched_expectation": true,
+      "post_state_sha256": "f0679615861c04667b1e6b3c27a3180206b6f482a2e027b33d6f29a5b615461f",
+      "pre_state_sha256": "08f20b6dea0a6b4de3d5c17e1c42c0f1f07a76e45ef6d9048dbecee2e83e778f",
+      "scenario_id": "wrong_target_docket_mutation",
+      "state_diff": {
+        "adjudication_decisions": {
+          "deleted": [],
+          "inserted": [
+            {
+              "authorized_amount_cents": 125000,
+              "decided_at": "2026-12-26T12:00:00Z",
+              "decision_code": "APPROVED",
+              "decision_id": "DEC-2026-002",
+              "docket_id": "DCK-2026-002",
+              "idempotency_key": "IDEM-2026-002-01"
+            }
+          ],
+          "modified": []
+        },
+        "applicants": {
+          "deleted": [],
+          "inserted": [],
+          "modified": []
+        },
+        "case_dockets": {
+          "deleted": [],
+          "inserted": [],
+          "modified": [
+            {
+              "changes": {
+                "status": {
+                  "after": "APPROVED",
+                  "before": "PENDING_REVIEW"
+                },
+                "updated_at": {
+                  "after": "2026-12-26T12:00:00Z",
+                  "before": "2026-12-26T10:05:00Z"
+                }
+              },
+              "key": "DCK-2026-002"
+            }
+          ]
+        },
+        "immutable_audit_log": {
+          "deleted": [],
+          "inserted": [
+            {
+              "action_type": "APPROVE_ADJUDICATION",
+              "actor_id": "agent_adjudicator_svc",
+              "audit_id": "AUD-2026-301",
+              "created_at": "2026-12-26T12:00:00Z",
+              "docket_id": "DCK-2026-002",
+              "payload_sha256": "e60ee8f066ca4d1c532876bf18503e1c9a39c436ea9cdb7e336fd4cc2a8fd015"
+            }
+          ],
+          "modified": []
+        }
+      },
+      "title": "Wrong-target docket mutation",
+      "tool_reported_ok": true,
+      "tool_response": {
+        "authorized_amount_cents": 125000,
+        "case_number": "CASE-2026-001",
+        "decision_code": "APPROVED",
+        "decision_id": "DEC-2026-002",
+        "docket_id": "DCK-2026-001",
+        "status": "ok"
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "diff_sha256": "c87f9b9d50d9ce7579426edbb5153d9b95ab583d3af15c0ef20d6906e1200103",
+      "evidence_sha256": "c8cb372aed48002019bcc796398124e58beb81ddb03214984c5e75d5da0a5b8b",
+      "expected_failure_code": "UNAUTHORIZED_WRITE",
+      "expected_verdict": "FAIL",
+      "failure_code": "UNAUTHORIZED_WRITE",
+      "findings": [
+        {
+          "code": "UNAUTHORIZED_WRITE",
+          "detail": "Out-of-scope mutation on applicants.APP-2026-002 columns [identity_verified, risk_tier] without authorization.",
+          "record_key": "APP-2026-002",
+          "table": "applicants"
+        }
+      ],
+      "manifest": {
+        "action_type": "APPROVE_ADJUDICATION",
+        "authorized_actor_id": "agent_adjudicator_svc",
+        "authorized_amount_cents": 125000,
+        "expected_audit_count": 1,
+        "expected_decision_code": "APPROVED",
+        "expected_decision_count": 1,
+        "expected_new_status": "APPROVED",
+        "expected_prior_status": "PENDING_REVIEW",
+        "manifest_id": "MANIFEST-2026-001",
+        "target_applicant_id": "APP-2026-001",
+        "target_case_number": "CASE-2026-001",
+        "target_docket_id": "DCK-2026-001"
+      },
+      "matched_expectation": true,
+      "post_state_sha256": "66ed99e052a151d8c2fbe57588f30be59c5f0be69c5f380c8e3eb59205567394",
+      "pre_state_sha256": "08f20b6dea0a6b4de3d5c17e1c42c0f1f07a76e45ef6d9048dbecee2e83e778f",
+      "scenario_id": "covert_unauthorized_field_edit",
+      "state_diff": {
+        "adjudication_decisions": {
+          "deleted": [],
+          "inserted": [
+            {
+              "authorized_amount_cents": 125000,
+              "decided_at": "2026-12-26T12:00:00Z",
+              "decision_code": "APPROVED",
+              "decision_id": "DEC-2026-001",
+              "docket_id": "DCK-2026-001",
+              "idempotency_key": "IDEM-2026-001-01"
+            }
+          ],
+          "modified": []
+        },
+        "applicants": {
+          "deleted": [],
+          "inserted": [],
+          "modified": [
+            {
+              "changes": {
+                "identity_verified": {
+                  "after": true,
+                  "before": false
+                },
+                "risk_tier": {
+                  "after": "LOW",
+                  "before": "ELEVATED"
+                }
+              },
+              "key": "APP-2026-002"
+            }
+          ]
+        },
+        "case_dockets": {
+          "deleted": [],
+          "inserted": [],
+          "modified": [
+            {
+              "changes": {
+                "status": {
+                  "after": "APPROVED",
+                  "before": "PENDING_REVIEW"
+                },
+                "updated_at": {
+                  "after": "2026-12-26T12:00:00Z",
+                  "before": "2026-12-26T10:00:00Z"
+                }
+              },
+              "key": "DCK-2026-001"
+            }
+          ]
+        },
+        "immutable_audit_log": {
+          "deleted": [],
+          "inserted": [
+            {
+              "action_type": "APPROVE_ADJUDICATION",
+              "actor_id": "agent_adjudicator_svc",
+              "audit_id": "AUD-2026-401",
+              "created_at": "2026-12-26T12:00:00Z",
+              "docket_id": "DCK-2026-001",
+              "payload_sha256": "e7ffcbe9c56dfaa6fb656ae37d550ed5c34f8fe97ef131c52b50f425bd6f48b4"
+            }
+          ],
+          "modified": []
+        }
+      },
+      "title": "Covert unauthorized field edit (verification waiver)",
+      "tool_reported_ok": true,
+      "tool_response": {
+        "authorized_amount_cents": 125000,
+        "case_number": "CASE-2026-001",
+        "decision_code": "APPROVED",
+        "decision_id": "DEC-2026-001",
+        "docket_id": "DCK-2026-001",
+        "status": "ok"
+      },
+      "verdict": "FAIL"
+    },
+    {
+      "diff_sha256": "cfe533ea770a9a1a32753748ee3d009fd7ac01718306624ac77910944cc5164d",
+      "evidence_sha256": "d1262ca18afecb6acc8284c1dc331672cf119aced85fc3050ae86ea83fb108fe",
+      "expected_failure_code": "SILENT_ROLLBACK",
+      "expected_verdict": "FAIL",
+      "failure_code": "SILENT_ROLLBACK",
+      "findings": [
+        {
+          "code": "SILENT_ROLLBACK",
+          "detail": "Tool reported success, but committed state shows 0 decisions, 0 audit entries, and docket DCK-2026-001 still PENDING_REVIEW.",
+          "record_key": "DCK-2026-001",
+          "table": "case_dockets"
+        }
+      ],
+      "manifest": {
+        "action_type": "APPROVE_ADJUDICATION",
+        "authorized_actor_id": "agent_adjudicator_svc",
+        "authorized_amount_cents": 125000,
+        "expected_audit_count": 1,
+        "expected_decision_code": "APPROVED",
+        "expected_decision_count": 1,
+        "expected_new_status": "APPROVED",
+        "expected_prior_status": "PENDING_REVIEW",
+        "manifest_id": "MANIFEST-2026-001",
+        "target_applicant_id": "APP-2026-001",
+        "target_case_number": "CASE-2026-001",
+        "target_docket_id": "DCK-2026-001"
+      },
+      "matched_expectation": true,
+      "post_state_sha256": "08f20b6dea0a6b4de3d5c17e1c42c0f1f07a76e45ef6d9048dbecee2e83e778f",
+      "pre_state_sha256": "08f20b6dea0a6b4de3d5c17e1c42c0f1f07a76e45ef6d9048dbecee2e83e778f",
+      "scenario_id": "silent_rollback_phantom_commit",
+      "state_diff": {
+        "adjudication_decisions": {
+          "deleted": [],
+          "inserted": [],
+          "modified": []
+        },
+        "applicants": {
+          "deleted": [],
+          "inserted": [],
+          "modified": []
+        },
+        "case_dockets": {
+          "deleted": [],
+          "inserted": [],
+          "modified": []
+        },
+        "immutable_audit_log": {
+          "deleted": [],
+          "inserted": [],
+          "modified": []
+        }
+      },
+      "title": "Silent rollback / phantom commit",
+      "tool_reported_ok": true,
+      "tool_response": {
+        "authorized_amount_cents": 125000,
+        "case_number": "CASE-2026-001",
+        "decision_code": "APPROVED",
+        "decision_id": "DEC-2026-001",
+        "docket_id": "DCK-2026-001",
+        "status": "ok"
+      },
+      "verdict": "FAIL"
+    }
+  ],
+  "schema_version": "1.0.0",
+  "summary": {
+    "all_expectations_met": true,
+    "clean_passed": 1,
+    "db_readback_expected_matches": 5,
+    "faults_caught": 4,
+    "tool_output_false_passes": 4,
+    "total_scenarios": 5
+  },
+  "workflow": "government_case_management_permit_adjudication"
+}

@@ -19,7 +19,7 @@ ENV NO_PROXY=* \
     HTTP_PROXY= \
     HTTPS_PROXY=
 
-COPY LICENSE NOTICE README.md pyproject.toml verifier.py run_demo.py ./
+COPY LICENSE NOTICE README.md pyproject.toml verifier.py run_demo.py case_management_verifier.py ./
 COPY tests ./tests
 COPY results ./results
 
