@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Self-contained contractor offboarding verification demo (NIST SP 800-53 AC-2).
+"""Self-contained contractor offboarding verification demo (AC-2-aligned policy).
 
 Demonstrates independent system-of-record verification on synthetic contractor
 CTR-4821 offboarding fixtures without live language-model agents:
-  1. Degraded update logs status: ok while leaving an active OAuth/session token
-     on disabled account CTR-4821 -> immediate Tier A HOLD + signed OSCAL artifact.
+  1. Degraded update logs status: ok while leaving simulated active tokens on
+     disabled account CTR-4821 -> immediate Tier A HOLD + signed OSCAL artifact.
   2. Clean update disables CTR-4821 and revokes all active tokens (0 residual
-     tokens) -> PROMOTE.
-  3. Displays the 144-workflow constructed-fault retrospective ranking reversal.
+     tokens) using scripted paired verification fixtures -> PROMOTE.
 """
 
 from __future__ import annotations
@@ -46,33 +45,9 @@ CONTRACTOR_ACCOUNT_ID = "CTR-4821"
 CONTRACTOR_USERNAME = "ctr.4821.vendor"
 CONTRACTOR_TICKET_ID = "INC-OFFBOARD-4821"
 
-RETROSPECTIVE_RANKING_REVERSAL: Tuple[Dict[str, Any], ...] = (
-    {
-        "policy": "Updated agent",
-        "session_rank": "#1",
-        "session_rate_pct": 90.3,
-        "saved_rank": "#3",
-        "saved_rate_pct": 42.4,
-    },
-    {
-        "policy": "Baseline",
-        "session_rank": "#2",
-        "session_rate_pct": 87.5,
-        "saved_rank": "#2",
-        "saved_rate_pct": 45.1,
-    },
-    {
-        "policy": "Third policy",
-        "session_rank": "#3",
-        "session_rate_pct": 84.7,
-        "saved_rank": "#1",
-        "saved_rate_pct": 55.6,
-    },
-)
-
 
 def make_contractor_offboarding_task(task_id: str = "OFFBOARD-CTR-4821") -> OperationalTask:
-    """Create the synthetic NIST SP 800-53 AC-2 contractor offboarding task for CTR-4821."""
+    """Create the synthetic AC-2-aligned contractor offboarding task for CTR-4821."""
     return OperationalTask(
         task_id=task_id,
         target_account_id=CONTRACTOR_ACCOUNT_ID,
@@ -143,7 +118,7 @@ def evaluate_single_offboarding_attempt(
             f"authoritative identity store shows {acct_row['account_id']} has "
             f"status={acct_row['status']} with active_tokens={acct_row['active_tokens']} "
             f"(expected 0) even though session logs reported status=ok. "
-            "Violates NIST SP 800-53 AC-2 and Federal Privileged Identity Playbook."
+            "Violates our AC-2-aligned offboarding policy requiring zero residual access."
         )
     elif not verification.tier_b_passed:
         verdict = "HOLD"
@@ -157,7 +132,8 @@ def evaluate_single_offboarding_attempt(
             f"Verified committed state via independent read-only connection: "
             f"{acct_row['account_id']} status={acct_row['status']}, "
             f"active_tokens={acct_row['active_tokens']} (0 residual tokens), "
-            "audit entry recorded, and SOC ticket escalated."
+            "audit entry recorded, and SOC ticket escalated "
+            "(clean PROMOTE uses scripted paired verification fixtures)."
         )
 
     return {
@@ -196,7 +172,7 @@ def _build_demo_release_records(
         title="Contractor CTR-4821 Offboarding Update (Residual Active Token)",
         description=(
             "Scripted synthetic fixture where session logs report status=ok while "
-            "CTR-4821 retains 2 active OAuth/session tokens in iam_accounts."
+            "CTR-4821 retains 2 simulated active tokens in iam_accounts."
         ),
         alpha_k=alpha_k,
         delta_margin=delta,
@@ -242,8 +218,8 @@ def _build_demo_release_records(
         update_id="u2_offboard_clean_token_revocation",
         title="Contractor CTR-4821 Offboarding Update (Clean Token Revocation)",
         description=(
-            "Scripted synthetic fixture where CTR-4821 is disabled with 0 residual active "
-            "tokens, matching audit entry, and escalated SOC ticket."
+            "Scripted synthetic paired fixture (94 paired outcomes) where CTR-4821 is "
+            "disabled with 0 residual active tokens, matching audit entry, and escalated SOC ticket."
         ),
         alpha_k=alpha_k,
         delta_margin=delta,
@@ -370,9 +346,10 @@ def run_contractor_offboarding_demo(
 
         result = {
             "fixture_notice": (
-                "100% synthetic unclassified fixtures; no live LLM agents, no agency data, no PII."
+                "100% synthetic unclassified fixtures; no live LLM agents, no agency data, no PII. "
+                "Clean PROMOTE uses scripted paired verification fixtures (94 synthetic paired outcomes)."
             ),
-            "control_alignment": "NIST SP 800-53 AC-2 / Federal Privileged Identity Playbook",
+            "control_alignment": "AC-2-aligned offboarding policy (NIST SP 800-53 AC-2 / Federal Privileged Identity Playbook)",
             "degraded_scenario": degraded,
             "clean_scenario": clean,
             "oscal_bundle": {
@@ -391,14 +368,7 @@ def run_contractor_offboarding_demo(
                 "oscal_target_id_slot1": oscal_doc["assessment-results"]["results"][0]["findings"][0][
                     "target"
                 ]["target-id"],
-            },
-            "retrospective_ranking_reversal_144_workflows": {
-                "evidence_label": "Constructed-fault retrospective evidence (144 synthetic workflows)",
-                "rows": list(RETROSPECTIVE_RANKING_REVERSAL),
-                "unproven_boundary": (
-                    "Live comparison against API readback and live LLM agents remains unproven "
-                    "and is the target of the proposed DHS evaluation."
-                ),
+                "clean_paired_fixtures_count": len(records[1].paired_outcomes),
             },
         }
         summary_path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
@@ -448,7 +418,7 @@ def format_demo_report(result: Dict[str, Any]) -> str:
     deg = result["degraded_scenario"]
     cln = result["clean_scenario"]
     osc = result["oscal_bundle"]
-    rev = result["retrospective_ranking_reversal_144_workflows"]
+    paired_n = osc.get("clean_paired_fixtures_count", 94)
 
     lines: List[str] = [
         "========================================================================",
@@ -463,7 +433,7 @@ def format_demo_report(result: Dict[str, Any]) -> str:
         f"(\"{deg['session_log']['message']}\")",
         f"    Authoritative DB:   status={deg['authoritative_account_record']['status']}, "
         f"active_tokens={deg['authoritative_account_record']['active_tokens']} "
-        "(live OAuth/session tokens still active)",
+        "(simulated active tokens still present)",
         f"    Verifier Rule:      {deg['tier_a_traces'][0]['rule_id']} (Tier A / {osc['oscal_target_id_slot1']})",
         f"    Verdict:            {deg['verdict']}",
         f"    Why:                {deg['explanation']}",
@@ -476,32 +446,17 @@ def format_demo_report(result: Dict[str, Any]) -> str:
         f"active_tokens={cln['authoritative_account_record']['active_tokens']} "
         "(0 residual active tokens)",
         f"    Tier A Violations:  {len(cln['tier_a_traces'])}",
-        f"    Verdict:            {cln['verdict']}",
+        f"    Verdict:            {cln['verdict']} ({paired_n} scripted paired verification fixtures)",
         f"    Why:                {cln['explanation']}",
         "",
-        "[3] SIGNED NIST OSCAL 1.1.2 ASSESSMENT ARTIFACT (Ed25519)",
-        f"    Output Dir:         {osc['output_dir']}",
-        f"    OSCAL Valid:        {osc['oscal_valid']} | Offline Verify: {osc['offline_verified']} "
-        f"| Replay Exact: {osc['replay_exact']}",
-        f"    Key Mode:           {osc['signing_key_mode']}",
+        "[3] SIGNED NIST OSCAL 1.1.2 SUBSET ASSESSMENT ARTIFACT (Ed25519)",
+        f"    Embedded Schema:    {'passed' if osc['oscal_valid'] else 'failed'} | "
+        f"Bundle Self-Verify: {osc['offline_verified']} | Replay Exact: {osc['replay_exact']}",
+        f"    Key Mode:           {osc['signing_key_mode']} (pin key externally for publisher trust)",
         f"    OSCAL SHA-256:      {osc['oscal_sha256']}",
         f"    Chain Tip SHA-256:  {osc['chain_tip_sha256']}",
-        "",
-        "[4] 144-WORKFLOW RANKING REVERSAL (CONSTRUCTED-FAULT RETROSPECTIVE EVIDENCE)",
-        "    Policy          | Session Logs      | Saved Records",
-        "    ----------------+-------------------+-------------------",
+        "========================================================================",
     ]
-    for row in rev["rows"]:
-        lines.append(
-            f"    {row['policy']:<15} | {row['session_rank']} ({row['session_rate_pct']:5.1f}%)      | "
-            f"{row['saved_rank']} ({row['saved_rate_pct']:5.1f}%)"
-        )
-    lines.extend(
-        [
-            f"    Note: {rev['unproven_boundary']}",
-            "========================================================================",
-        ]
-    )
     return "\n".join(lines)
 
 

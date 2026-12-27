@@ -42,13 +42,12 @@ Expect `Offline verification: PASS`, a passing summary verification, and `20/20 
 
 **The examples above use public keys supplied with their bundles.** They confirm internal bundle consistency only. To authenticate a publisher, [pin a public key obtained through an independent channel](#signing-and-trust).
 
-## Contractor Offboarding Demo (NIST SP 800-53 AC-2)
+## Contractor Offboarding Demo (AC-2-Aligned Policy)
 
 [contractor_offboarding_demo.py](contractor_offboarding_demo.py) runs a self-contained synthetic contractor offboarding demonstration (`CTR-4821`) in under five seconds:
 
-1. **Degraded update (`HOLD`):** Agent session logs report `status: ok` ("account disabled and access revoked"), while the authoritative SQLite identity store still shows `CTR-4821` disabled with `2` active OAuth/session tokens. Independent read-only verification flags `TIER_A_ACTIVE_TOKEN_ON_DISABLED_ACCOUNT` (NIST SP 800-53 AC-2), emits an immediate `HOLD` with a concise explanation, and writes an Ed25519-signed NIST OSCAL 1.1.2 Assessment Results artifact.
-2. **Clean update (`PROMOTE`):** Disables `CTR-4821` with `0` residual active tokens, records the audit entry, escalates the Security Operations Center (SOC) ticket, and passes independent verification.
-3. **144-workflow ranking reversal summary:** Prints the constructed-fault retrospective comparison (Updated agent: `#1` by session logs at `90.3%` to `#3` by saved records at `42.4%`; Baseline: `#2` at `87.5%` to `#2` at `45.1%`; Third policy: `#3` at `84.7%` to `#1` at `55.6%`) alongside explicit boundaries on what remains unproven (live agent comparison against Application Programming Interface (API) readback).
+1. **Degraded update (`HOLD`):** Agent session logs report `status: ok` ("account disabled and access revoked"), while the authoritative SQLite identity store still shows `CTR-4821` disabled with `2` simulated active tokens. Independent read-only verification flags `TIER_A_ACTIVE_TOKEN_ON_DISABLED_ACCOUNT` (violating our AC-2-aligned offboarding policy requiring zero residual access), emits an immediate `HOLD` with a concise explanation, and writes an Ed25519-signed NIST OSCAL 1.1.2 subset Assessment Results artifact.
+2. **Clean update (`PROMOTE`):** Disables `CTR-4821` with `0` residual active tokens, records the audit entry, escalates the Security Operations Center (SOC) ticket, and passes independent verification using scripted paired verification fixtures (94 synthetic paired outcomes; no live LLM agents).
 
 ## What the Verifier Inspects
 
@@ -187,7 +186,7 @@ Replay exits with status 0 only when both verification and the tamper suite pass
 ## Repository Layout
 
 - [verifier.py](verifier.py): SQLite IAM and ITSM workflows, verification rules, statistical tests, signing, and replay.
-- [contractor_offboarding_demo.py](contractor_offboarding_demo.py): Fast (<5s) synthetic contractor offboarding (`CTR-4821`, NIST SP 800-53 AC-2) demo with signed OSCAL export and 144-workflow retrospective ranking reversal summary.
+- [contractor_offboarding_demo.py](contractor_offboarding_demo.py): Fast (<5s) synthetic contractor offboarding (`CTR-4821`, AC-2-aligned policy) demo with signed NIST OSCAL 1.1.2 subset export.
 - [case_management_verifier.py](case_management_verifier.py): Four-table PostgreSQL and SQLite government case-management verifier, five end-to-end scenarios, and CLI runner.
 - [run_demo.py](run_demo.py): CLI for calibration, release-family evaluation, bundle signing, and offline replay.
 - [tests/test_verifier.py](tests/test_verifier.py): Automated pytest suite for the IAM and ITSM verifier and OSCAL replay (59 tests).

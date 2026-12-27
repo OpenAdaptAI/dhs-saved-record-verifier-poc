@@ -94,7 +94,7 @@ def test_contractor_offboarding_bundle_signing_and_offline_replay(tmp_path: Path
 
 
 def test_contractor_offboarding_cli_fast_and_prints_expected_summary(tmp_path: Path) -> None:
-    """CLI finishes in under 5 seconds and prints CTR-4821 HOLD, PROMOTE, and 144-workflow reversal."""
+    """CLI finishes in under 5 seconds and prints CTR-4821 HOLD, PROMOTE, and fixture disclosure."""
     t0 = time.monotonic()
     proc = subprocess.run(
         [
@@ -115,11 +115,12 @@ def test_contractor_offboarding_cli_fast_and_prints_expected_summary(tmp_path: P
     assert "CTR-4821" in out
     assert "TIER_A_ACTIVE_TOKEN_ON_DISABLED_ACCOUNT" in out
     assert "Verdict:            HOLD" in out
-    assert "Verdict:            PROMOTE" in out
-    assert "90.3%" in out and "42.4%" in out
-    assert "87.5%" in out and "45.1%" in out
-    assert "84.7%" in out and "55.6%" in out
-    assert "CONSTRUCTED-FAULT RETROSPECTIVE EVIDENCE" in out
+    assert "Verdict:            PROMOTE (94 scripted paired verification fixtures)" in out
+    assert "AC-2-aligned offboarding policy requiring zero residual access" in out
+    assert "Embedded Schema:    passed" in out
+    assert "144-WORKFLOW" not in out
+    assert "90.3%" not in out
+    assert "live OAuth/session tokens" not in out
     assert "\u2014" not in out
 
     # Confirm committed decision_log records 0 active-token violations on the promoted slot

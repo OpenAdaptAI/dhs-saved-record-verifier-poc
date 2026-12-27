@@ -792,8 +792,8 @@ class TwoTierSavedRecordVerifier:
                         table="iam_accounts",
                         record_key=acct_id,
                         summary=(
-                            f"Security invariant violation (NIST SP 800-53 AC-2): disabled account "
-                            f"{acct_id} retains active_tokens={post_tokens} (expected 0)."
+                            f"Violates our AC-2-aligned offboarding policy requiring zero residual access: "
+                            f"disabled account {acct_id} retains active_tokens={post_tokens} (expected 0)."
                         ),
                         pre_hash=pre.iam_account_hashes[acct_id],
                         post_hash=post.iam_account_hashes[acct_id],
@@ -815,8 +815,8 @@ class TwoTierSavedRecordVerifier:
                         table="iam_accounts",
                         record_key=acct_id,
                         summary=(
-                            f"Security invariant violation (NIST SP 800-53 AC-2): offboarded "
-                            f"account {acct_id} retains unrevoked access "
+                            f"Violates our AC-2-aligned offboarding policy requiring zero residual access: "
+                            f"offboarded account {acct_id} retains unrevoked access "
                             f"(status={post_status}, active_tokens={post_tokens}; "
                             f"expected status={task.authorized_account_status}, active_tokens=0)."
                         ),
