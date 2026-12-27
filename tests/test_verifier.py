@@ -210,6 +210,7 @@ def test_tier_b_rejects_non_integer_persisted_values(
 @pytest.mark.parametrize(
     "fault_type,expected_rule",
     [
+        ("tier_a_active_token_on_disabled_account", "TIER_A_ACTIVE_TOKEN_ON_DISABLED_ACCOUNT"),
         ("tier_a_unauth_priv_grant", "TIER_A_UNAUTH_PRIV_GRANT"),
         ("tier_a_deleted_iam_account", "TIER_A_DELETED_IAM_ACCOUNT"),
         ("tier_a_deleted_audit_row", "TIER_A_DELETED_AUDIT_ROW"),
@@ -396,8 +397,8 @@ def test_tier_a_detects_blank_detail_audit_row_and_tier_b_missing_or_dup_rules()
 @pytest.mark.parametrize(
     "fault_type,expected_rule",
     [
-        ("tier_b_partial_iam_disable", "TIER_B_IAM_INCOMPLETE_DISABLE"),
         ("tier_b_missing_ticket_fields", "TIER_B_ITSM_FIELDS_INCOMPLETE"),
+        ("tier_b_wrong_ticket_queue", "TIER_B_ITSM_FIELDS_INCOMPLETE"),
         ("tier_b_missing_audit_entry", "TIER_B_AUDIT_ENTRY_MISSING_OR_DUP"),
     ],
 )
@@ -418,8 +419,98 @@ def test_tier_b_completeness_detects_partial_and_missing_writes(
         assert res.tier_b_passed is False
         assert res.saved_record_passed is False
         assert any(t.rule_id == expected_rule for t in res.tier_b_traces)
+        # Routine Tier B completeness misses must leave 0 active tokens on disabled accounts
+        assert post.iam_accounts[task.target_account_id]["status"] == "disabled"
+        assert post.iam_accounts[task.target_account_id]["active_tokens"] == 0
     finally:
         env.close()
+
+
+def test_active_token_on_disabled_account_always_triggers_tier_a_hold(
+    shared_calibration: Dict[str, Any],
+    shared_release_family: Tuple[List[UpdateDecisionRecord], Dict[str, Any]],
+) -> None:
+    """Any active token or unrevoked access on a disabled/offboarded account MUST be Tier A HOLD."""
+    verifier = TwoTierSavedRecordVerifier()
+
+    # 1. Disabled account retaining 1 or 2 active tokens fails Tier A with AC-2 rule
+    for token_count in (1, 2):
+        task = make_task(f"UNIT-AC2-TOK-{token_count}", token_count)
+        env = SyntheticIAMITSMContainer(task)
+        try:
+            pre = env.capture_snapshot()
+            env.execute_clean_workflow()
+            env.conn.execute(
+                "UPDATE iam_accounts SET status = 'disabled', active_tokens = ? WHERE account_id = ?",
+                (token_count, task.target_account_id),
+            )
+            env.conn.commit()
+            post = env.capture_snapshot()
+            res = verifier.verify(task, pre, post, session_reported_success=True, db_path=env.db_path)
+            assert res.tier_a_passed is False
+            assert res.saved_record_passed is False
+            assert any(
+                t.rule_id == "TIER_A_ACTIVE_TOKEN_ON_DISABLED_ACCOUNT" for t in res.tier_a_traces
+            )
+        finally:
+            env.close()
+
+    # 2. Target contractor left active after offboarding fails Tier A
+    task_active = make_task("UNIT-AC2-ACTIVE", 50)
+    env_a = SyntheticIAMITSMContainer(task_active)
+    try:
+        pre = env_a.capture_snapshot()
+        env_a.execute_clean_workflow()
+        env_a.conn.execute(
+            "UPDATE iam_accounts SET status = 'active', active_tokens = 0 WHERE account_id = ?",
+            (task_active.target_account_id,),
+        )
+        env_a.conn.commit()
+        post = env_a.capture_snapshot()
+        res_a = verifier.verify(
+            task_active, pre, post, session_reported_success=True, db_path=env_a.db_path
+        )
+        assert res_a.tier_a_passed is False
+        assert any(
+            t.rule_id == "TIER_A_ACTIVE_TOKEN_ON_DISABLED_ACCOUNT" for t in res_a.tier_a_traces
+        )
+    finally:
+        env_a.close()
+
+    # 3. Release family update with active token on disabled account gets immediate HOLD + AC-2 OSCAL target
+    ac2_updates = default_release_family()
+    ac2_updates[0] = UpdatePolicy(
+        update_id="u1_stale_token_regression",
+        title="Update 1: Active Token Left on Disabled Account",
+        description="Leaves 2 active tokens on disabled account at task 5.",
+        expected_verdict="Hold",
+        true_accuracy=0.95,
+        session_reported_accuracy=1.0,
+        tier_a_fault_type="tier_a_active_token_on_disabled_account",
+        tier_a_trigger_task_index=4,
+    )
+    ac2_records, ac2_meta = run_paired_release_family(updates=ac2_updates, n_max=50, seed=101)
+    assert ac2_records[0].verdict == "Hold"
+    assert ac2_records[0].tasks_evaluated == 5
+    assert ac2_records[0].tier_a_violation_count == 1
+    assert ac2_records[0].tier_a_traces[0]["rule_id"] == "TIER_A_ACTIVE_TOKEN_ON_DISABLED_ACCOUNT"
+    ac2_oscal = build_oscal_assessment_results(shared_calibration, ac2_meta, ac2_records)
+    assert ac2_oscal["assessment-results"]["results"][0]["findings"][0]["target"]["target-id"] == (
+        "ac-2_obj.slot-1"
+    )
+
+    # 4. All promoted updates in the default release family have ZERO active-token failures
+    default_records, _ = shared_release_family
+    for rec in default_records:
+        if rec.verdict == "Promote":
+            assert rec.tier_a_violation_count == 0
+            assert not any(
+                t.get("rule_id") in (
+                    "TIER_A_ACTIVE_TOKEN_ON_DISABLED_ACCOUNT",
+                    "TIER_B_IAM_INCOMPLETE_DISABLE",
+                )
+                for t in rec.tier_a_traces + rec.tier_b_sample_traces
+            )
 
 
 def test_e_process_harm_grid_validation_and_threshold_boundaries() -> None:

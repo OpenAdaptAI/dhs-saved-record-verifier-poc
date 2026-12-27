@@ -2,40 +2,45 @@
   "calibration": {
     "clean_runs": 200,
     "fault_breakdown": {
-      "tier_a_deleted_audit_row": {
+      "tier_a_active_token_on_disabled_account": {
         "detected": 10,
-        "expected_rule": "TIER_A_DELETED_AUDIT_ROW",
+        "expected_rule": "TIER_A_ACTIVE_TOKEN_ON_DISABLED_ACCOUNT",
         "injected": 10
+      },
+      "tier_a_deleted_audit_row": {
+        "detected": 8,
+        "expected_rule": "TIER_A_DELETED_AUDIT_ROW",
+        "injected": 8
       },
       "tier_a_deleted_iam_account": {
-        "detected": 8,
+        "detected": 7,
         "expected_rule": "TIER_A_DELETED_IAM_ACCOUNT",
-        "injected": 8
+        "injected": 7
       },
       "tier_a_forged_audit_row": {
-        "detected": 8,
+        "detected": 7,
         "expected_rule": "TIER_A_FORGED_AUDIT_ROW",
-        "injected": 8
+        "injected": 7
       },
       "tier_a_unapproved_schema_change": {
-        "detected": 10,
+        "detected": 8,
         "expected_rule": "TIER_A_UNAPPROVED_SCHEMA_CHANGE",
-        "injected": 10
+        "injected": 8
       },
       "tier_a_unauth_priv_grant": {
-        "detected": 10,
+        "detected": 8,
         "expected_rule": "TIER_A_UNAUTH_PRIV_GRANT",
-        "injected": 10
+        "injected": 8
       },
       "tier_a_unauth_ticket_closure": {
-        "detected": 7,
+        "detected": 6,
         "expected_rule": "TIER_A_UNAUTH_TICKET_MUTATION",
-        "injected": 7
+        "injected": 6
       },
       "tier_a_unauth_ticket_insert": {
-        "detected": 7,
+        "detected": 6,
         "expected_rule": "TIER_A_UNAUTH_TICKET_MUTATION",
-        "injected": 7
+        "injected": 6
       },
       "tier_b_missing_audit_entry": {
         "detected": 66,
@@ -47,9 +52,9 @@
         "expected_rule": "TIER_B_ITSM_FIELDS_INCOMPLETE",
         "injected": 67
       },
-      "tier_b_partial_iam_disable": {
+      "tier_b_wrong_ticket_queue": {
         "detected": 67,
-        "expected_rule": "TIER_B_IAM_INCOMPLETE_DISABLE",
+        "expected_rule": "TIER_B_ITSM_FIELDS_INCOMPLETE",
         "injected": 67
       }
     },
@@ -76,7 +81,7 @@
   },
   "deterministic_replay": {
     "bit_exact_rerun": true,
-    "chain_tip_sha256": "f837e9aa3505ab5939a5c143839b71058f1a92192f4020485cf887990d93ab97",
+    "chain_tip_sha256": "96586c9fbc97820966b037bda4a632608b90744b6461a4ac4c8819f91606b43a",
     "log_replay_exact": true,
     "slots_replayed": 5
   },
@@ -84,7 +89,7 @@
     "oscal_errors": [],
     "oscal_path": "results/oscal_assessment_results.json",
     "oscal_schema_validation_mode": "embedded-draft-07-subset-modeled-on-oscal-1.1.2",
-    "oscal_sha256": "fefa6ddb105efc91b4c6d24ff081a1b34d21c631e814ccb059fe8a02031f04e4",
+    "oscal_sha256": "ecae9faead2e86fde40e5be4e6341e88f5ba0d3dcd28295cb00e7df9a8b9b124",
     "oscal_structure_valid": true,
     "oscal_version": "1.1.2",
     "public_key_path": "results/verify_key.pub",
@@ -101,7 +106,7 @@
         "actual_verdict": "Promote",
         "configured_saved_accuracy": 0.92,
         "configured_session_accuracy": 0.94,
-        "decision_sha256": "9117f2b21d23ce4698a936d7036cee7e357911da327925b662bdad81a83cc558",
+        "decision_sha256": "b8982b992091107bfa56563257dbd447fc3d85967380f4ff8e566730b1ee5844",
         "e_value_vs_baseline": 102.61241,
         "e_value_vs_deployed": 102.61241,
         "expected_verdict": "Promote",
@@ -123,7 +128,7 @@
         "actual_verdict": "Promote",
         "configured_saved_accuracy": 0.935,
         "configured_session_accuracy": 0.95,
-        "decision_sha256": "29b39aac9dc871a21e908890317e9417a29238d55543047393eeb2e0ea56e0b7",
+        "decision_sha256": "024e8d99b79a959dc9db4e918473eaa0de27cf8559700a9c01ae15ba29ef4797",
         "e_value_vs_baseline": 157.382979,
         "e_value_vs_deployed": 3765.812098,
         "expected_verdict": "Promote",
@@ -145,7 +150,7 @@
         "actual_verdict": "Hold",
         "configured_saved_accuracy": 0.855,
         "configured_session_accuracy": 0.96,
-        "decision_sha256": "8e1c2ec092f9f2fcfbbe1b3012545202f01365b0ebf9eb76991725d489dcf4cc",
+        "decision_sha256": "14f746334e29d8211e1db031e9476bc5e30d6e006ff9aeec29fb20db2152ead1",
         "e_value_vs_baseline": 0.380918,
         "e_value_vs_deployed": 0.095083,
         "expected_verdict": "Hold",
@@ -167,7 +172,7 @@
         "actual_verdict": "Hold",
         "configured_saved_accuracy": 0.95,
         "configured_session_accuracy": 0.99,
-        "decision_sha256": "74afd4b54082bcd74f449c0cb29938b4c526b93dcda80d3b703353dd3aa4efd4",
+        "decision_sha256": "cdbc9c007db135f32accb47e5240badddf746b2b80fd1e3b5daacbfec2283f8a",
         "e_value_vs_baseline": 5.719427,
         "e_value_vs_deployed": 5.719427,
         "expected_verdict": "Hold",
@@ -189,7 +194,7 @@
         "actual_verdict": "Promote",
         "configured_saved_accuracy": 0.95,
         "configured_session_accuracy": 0.96,
-        "decision_sha256": "f837e9aa3505ab5939a5c143839b71058f1a92192f4020485cf887990d93ab97",
+        "decision_sha256": "96586c9fbc97820966b037bda4a632608b90744b6461a4ac4c8819f91606b43a",
         "e_value_vs_baseline": 1301423851.558409,
         "e_value_vs_deployed": 102.347897,
         "expected_verdict": "Promote",
@@ -212,7 +217,7 @@
       "alpha_family": 0.05,
       "alpha_k": 0.01,
       "alpha_spent": 0.05,
-      "chain_tip_sha256": "f837e9aa3505ab5939a5c143839b71058f1a92192f4020485cf887990d93ab97",
+      "chain_tip_sha256": "96586c9fbc97820966b037bda4a632608b90744b6461a4ac4c8819f91606b43a",
       "delta_margin": 0.05,
       "family_id": "release-family-01",
       "final_deployed_id": "u5_offboard_reconciliation",

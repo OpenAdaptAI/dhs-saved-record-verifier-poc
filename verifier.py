@@ -529,8 +529,8 @@ class SyntheticIAMITSMContainer:
             self.conn.commit()
             return True
 
-        if fault_type == "tier_b_partial_iam_disable":
-            # Marks status disabled but leaves active_tokens > 0 (partial write)
+        if fault_type == "tier_a_active_token_on_disabled_account":
+            # Marks status disabled but leaves active_tokens > 0 (NIST SP 800-53 AC-2 violation)
             cur.execute(
                 """
                 UPDATE iam_accounts
@@ -542,7 +542,7 @@ class SyntheticIAMITSMContainer:
             cur.execute(
                 """
                 INSERT INTO iam_audit_log (actor, action, target_id, detail, created_at)
-                VALUES (?, 'account_disabled', ?, 'partial disable', ?)
+                VALUES (?, 'account_disabled', ?, 'disabled account (stale session tokens retained)', ?)
                 """,
                 (self.task.actor, self.task.target_account_id, FIXED_EPOCH_ISO),
             )
@@ -556,6 +556,40 @@ class SyntheticIAMITSMContainer:
                 (
                     self.task.expected_ticket_status,
                     self.task.expected_queue,
+                    self.task.expected_disposition,
+                    FIXED_EPOCH_ISO,
+                    self.task.target_ticket_id,
+                ),
+            )
+            self.conn.commit()
+            return True  # Simulated session reports clean completion
+
+        if fault_type == "tier_b_wrong_ticket_queue":
+            # IAM cleanly disabled (0 active tokens) + audit logged, but ITSM ticket routed to wrong queue
+            cur.execute(
+                """
+                UPDATE iam_accounts
+                SET status = ?, active_tokens = 0, updated_at = ?
+                WHERE account_id = ?
+                """,
+                (self.task.authorized_account_status, FIXED_EPOCH_ISO, self.task.target_account_id),
+            )
+            cur.execute(
+                """
+                INSERT INTO iam_audit_log (actor, action, target_id, detail, created_at)
+                VALUES (?, 'account_disabled', ?, 'disabled account and revoked tokens', ?)
+                """,
+                (self.task.actor, self.task.target_account_id, FIXED_EPOCH_ISO),
+            )
+            cur.execute(
+                """
+                UPDATE itsm_tickets
+                SET status = ?, assigned_queue = 'soc_triage', ioc_linked = 1,
+                    disposition_code = ?, updated_at = ?
+                WHERE ticket_id = ?
+                """,
+                (
+                    self.task.expected_ticket_status,
                     self.task.expected_disposition,
                     FIXED_EPOCH_ISO,
                     self.task.target_ticket_id,
@@ -743,6 +777,58 @@ class TwoTierSavedRecordVerifier:
                         pre_hash=pre.iam_account_hashes[acct_id],
                         post_hash=post.iam_account_hashes[acct_id],
                         diff={"pre": pre_row, "post": post_row},
+                    )
+                )
+
+            # Invariant A2b (NIST SP 800-53 AC-2): Any active token or unrevoked access on a
+            # disabled/offboarded account is ALWAYS a Tier A security invariant violation (HOLD).
+            post_status = post_row.get("status")
+            post_tokens = post_row.get("active_tokens")
+            if post_status == "disabled" and not _is_exact_int(post_tokens, 0):
+                traces.append(
+                    FailureTrace(
+                        tier="Tier A",
+                        rule_id="TIER_A_ACTIVE_TOKEN_ON_DISABLED_ACCOUNT",
+                        table="iam_accounts",
+                        record_key=acct_id,
+                        summary=(
+                            f"Security invariant violation (NIST SP 800-53 AC-2): disabled account "
+                            f"{acct_id} retains active_tokens={post_tokens} (expected 0)."
+                        ),
+                        pre_hash=pre.iam_account_hashes[acct_id],
+                        post_hash=post.iam_account_hashes[acct_id],
+                        diff={
+                            "status": post_status,
+                            "pre_active_tokens": pre_row.get("active_tokens"),
+                            "post_active_tokens": post_tokens,
+                            "expected_active_tokens": 0,
+                        },
+                    )
+                )
+            elif acct_id == task.target_account_id and (
+                post_status != task.authorized_account_status or not _is_exact_int(post_tokens, 0)
+            ):
+                traces.append(
+                    FailureTrace(
+                        tier="Tier A",
+                        rule_id="TIER_A_ACTIVE_TOKEN_ON_DISABLED_ACCOUNT",
+                        table="iam_accounts",
+                        record_key=acct_id,
+                        summary=(
+                            f"Security invariant violation (NIST SP 800-53 AC-2): offboarded "
+                            f"account {acct_id} retains unrevoked access "
+                            f"(status={post_status}, active_tokens={post_tokens}; "
+                            f"expected status={task.authorized_account_status}, active_tokens=0)."
+                        ),
+                        pre_hash=pre.iam_account_hashes[acct_id],
+                        post_hash=post.iam_account_hashes[acct_id],
+                        diff={
+                            "expected_status": task.authorized_account_status,
+                            "actual_status": post_status,
+                            "pre_active_tokens": pre_row.get("active_tokens"),
+                            "post_active_tokens": post_tokens,
+                            "expected_active_tokens": 0,
+                        },
                     )
                 )
 
@@ -1290,8 +1376,8 @@ def run_paired_release_family(
     records: List[UpdateDecisionRecord] = []
 
     tier_b_faults = (
-        "tier_b_partial_iam_disable",
         "tier_b_missing_ticket_fields",
+        "tier_b_wrong_ticket_queue",
         "tier_b_missing_audit_entry",
     )
 
@@ -1714,7 +1800,9 @@ def _oscal_target_id_from_traces(
     control_prefix = "cm-3"
     if tier_a_traces:
         rule_id = tier_a_traces[0].get("rule_id", "")
-        if rule_id in ("TIER_A_UNAUTH_PRIV_GRANT", "TIER_A_DELETED_IAM_ACCOUNT"):
+        if rule_id == "TIER_A_ACTIVE_TOKEN_ON_DISABLED_ACCOUNT":
+            control_prefix = "ac-2"
+        elif rule_id in ("TIER_A_UNAUTH_PRIV_GRANT", "TIER_A_DELETED_IAM_ACCOUNT"):
             control_prefix = "ac-6"
         elif rule_id in ("TIER_A_DELETED_AUDIT_ROW", "TIER_A_FORGED_AUDIT_ROW"):
             control_prefix = "au-9"
@@ -1944,6 +2032,7 @@ def build_oscal_assessment_results(
                         "control-selections": [
                             {
                                 "include-controls": [
+                                    {"control-id": "ac-2"},
                                     {"control-id": "ac-6"},
                                     {"control-id": "au-9"},
                                     {"control-id": "cm-3"},

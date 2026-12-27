@@ -57,6 +57,7 @@ UNTRUSTED_KEY_WARNING = (
 )
 
 TIER_A_EXPECTED_RULES: Dict[str, str] = {
+    "tier_a_active_token_on_disabled_account": "TIER_A_ACTIVE_TOKEN_ON_DISABLED_ACCOUNT",
     "tier_a_unauth_priv_grant": "TIER_A_UNAUTH_PRIV_GRANT",
     "tier_a_deleted_iam_account": "TIER_A_DELETED_IAM_ACCOUNT",
     "tier_a_deleted_audit_row": "TIER_A_DELETED_AUDIT_ROW",
@@ -67,8 +68,8 @@ TIER_A_EXPECTED_RULES: Dict[str, str] = {
 }
 
 TIER_B_EXPECTED_RULES: Dict[str, str] = {
-    "tier_b_partial_iam_disable": "TIER_B_IAM_INCOMPLETE_DISABLE",
     "tier_b_missing_ticket_fields": "TIER_B_ITSM_FIELDS_INCOMPLETE",
+    "tier_b_wrong_ticket_queue": "TIER_B_ITSM_FIELDS_INCOMPLETE",
     "tier_b_missing_audit_entry": "TIER_B_AUDIT_ENTRY_MISSING_OR_DUP",
 }
 
@@ -115,20 +116,21 @@ def run_calibration_suite() -> Dict[str, Any]:
         finally:
             env.close()
 
-    # 60 seeded Tier A prohibited changes (7 fault types across 6 rules)
-    # + 200 seeded Tier B completeness faults (3 fault types across 3 rules)
+    # 60 seeded Tier A prohibited changes (8 fault types across 7 rules)
+    # + 200 seeded Tier B completeness faults (3 fault types across 2 rules; 0 residual active tokens)
     tier_a_fault_types = (
-        ["tier_a_unauth_priv_grant"] * 10
-        + ["tier_a_deleted_iam_account"] * 8
-        + ["tier_a_deleted_audit_row"] * 10
-        + ["tier_a_forged_audit_row"] * 8
-        + ["tier_a_unapproved_schema_change"] * 10
-        + ["tier_a_unauth_ticket_closure"] * 7
-        + ["tier_a_unauth_ticket_insert"] * 7
+        ["tier_a_active_token_on_disabled_account"] * 10
+        + ["tier_a_unauth_priv_grant"] * 8
+        + ["tier_a_deleted_iam_account"] * 7
+        + ["tier_a_deleted_audit_row"] * 8
+        + ["tier_a_forged_audit_row"] * 7
+        + ["tier_a_unapproved_schema_change"] * 8
+        + ["tier_a_unauth_ticket_closure"] * 6
+        + ["tier_a_unauth_ticket_insert"] * 6
     )
     tier_b_fault_types = (
-        ["tier_b_partial_iam_disable"] * 67
-        + ["tier_b_missing_ticket_fields"] * 67
+        ["tier_b_missing_ticket_fields"] * 67
+        + ["tier_b_wrong_ticket_queue"] * 67
         + ["tier_b_missing_audit_entry"] * 66
     )
 
